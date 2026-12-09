@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>End-of-Unit Check: Sub-routines</title>
+<style>
+  :root {
+    --bg: #F6F7F4; --card: #FFFFFF; --ink: #1B2B5E; --soft: #4A5568; --line: #D5DCE6;
+    --accent: #0B7A70; --accent-soft: #E6F4F2; --code-bg: #14213D; --code-ink: #E8EEF6; --kw: #5FD4C4;
+    --good: #0B7A70; --good-bg: #E6F4F2; --bad: #A4441F; --bad-bg: #FBEDE6; --pick: #EEF1F6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111A33; --card: #1B2645; --ink: #EEF1F6; --soft: #BFC8DA; --line: #33406A;
+      --accent: #5FD4C4; --accent-soft: #173B44; --code-bg: #0B1226; --pick: #24305A;
+      --good: #5FD4C4; --good-bg: #173B44; --bad: #F4A27E; --bad-bg: #3A2320; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 "Segoe UI", Roboto, Arial, sans-serif;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  main { max-width: 720px; margin: 0 auto; padding-block: 28px 48px; display: flex; flex-direction: column; gap: 18px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  h1 { font-family: Georgia, serif; font-size: 30px; line-height: 1.2; margin: 4px 0 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+  pre { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+        font: 15px/1.6 Consolas, "Courier New", monospace; }
+  .kw { color: var(--kw); }
+  label.name { font-weight: 600; display: flex; flex-direction: column; gap: 6px; }
+  input[type=text], textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  .q { font-weight: 700; margin: 0; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+  .opt:has(input:checked) { background: var(--pick); border-color: var(--accent); }
+  .opt code { font: 15px Consolas, "Courier New", monospace; white-space: pre-wrap; }
+  .fb { border-radius: 8px; padding: 10px 12px; margin: 0; }
+  .fb.good { background: var(--good-bg); color: var(--good); }
+  .fb.bad { background: var(--bad-bg); color: var(--bad); }
+  button { font: inherit; font-weight: 700; color: #FFFFFF; background: #0B7A70; border: 0; border-radius: 10px; padding: 12px 20px; cursor: pointer; align-self: flex-start; }
+  button:disabled { opacity: .55; cursor: default; }
+  .msg { margin: 0; color: var(--soft); }
+  .score { font-size: 22px; font-weight: 700; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <p class="eyebrow">Year 9 · End-of-unit check · Sub-routines</p>
+    <h1>Procedures and functions</h1>
+  </div>
+
+  <form id="ticket" class="card" novalidate>
+    <label class="name">Your full name
+      <input type="text" id="name" autocomplete="name" required maxlength="60">
+    </label>
+    <p class="msg">10 questions, then one short written answer. Work on your own, in silence.</p>
+  </form>
+
+  <div id="questions"></div>
+
+  <div class="card">
+    <p class="q">11. In your own words: give one reason why programmers use sub-routines.</p>
+    <textarea id="q4" maxlength="400"></textarea>
+  </div>
+
+  <button id="send" type="button">Submit</button>
+  <p id="status" class="msg" role="status"></p>
+  <div id="result" class="card" hidden></div>
+</main>
+
+<script>
+// ---- Settings: paste your web app URL (ends in /exec) ----
+const SCRIPT_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+const TICKET_ID = "Y9-subroutines-check";
+
+const QUESTIONS = [
+ {
+  "id": "q1",
+  "text": "1. What is output?",
+  "code": "PROCEDURE Hello\n    OUTPUT \"Hi\"\nENDPROCEDURE\n\nOUTPUT \"Start\"\nCALL Hello\nCALL Hello",
+  "correct": "B",
+  "options": {
+   "A": "Hi, Hi, Start",
+   "B": "Start, Hi, Hi",
+   "C": "Start, Hi",
+   "D": "Start"
+  },
+  "feedback": {
+   "good": "Correct. The main program runs top to bottom; each CALL runs the procedure once.",
+   "bad": "Not quite. The procedure only runs when it is called, and it runs once for each CALL: Start, Hi, Hi."
+  }
+ },
+ {
+  "id": "q2",
+  "text": "2. Which line runs a procedure called ShowMenu?",
+  "code": "",
+  "correct": "C",
+  "options": {
+   "A": "PROCEDURE ShowMenu",
+   "B": "ShowMenu",
+   "C": "CALL ShowMenu",
+   "D": "ENDPROCEDURE ShowMenu"
+  },
+  "feedback": {
+   "good": "Correct. CALL runs a procedure.",
+   "bad": "Not quite. PROCEDURE defines it; CALL ShowMenu runs it."
+  }
+ },
+ {
+  "id": "q3",
+  "text": "3. In this header, what is Name?",
+  "code": "PROCEDURE Greet(Name : STRING)",
+  "correct": "A",
+  "options": {
+   "A": "a parameter",
+   "B": "an argument",
+   "C": "a data type",
+   "D": "a return value"
+  },
+  "feedback": {
+   "good": "Correct. A parameter is the variable in the header.",
+   "bad": "Not quite. Name is in the header, so it is a parameter. STRING is its data type."
+  }
+ },
+ {
+  "id": "q4",
+  "text": "4. In this line, what is \"Ana\"?",
+  "code": "CALL Greet(\"Ana\")",
+  "correct": "B",
+  "options": {
+   "A": "a parameter",
+   "B": "an argument",
+   "C": "a procedure",
+   "D": "a data type"
+  },
+  "feedback": {
+   "good": "Correct. An argument is the value sent in the call.",
+   "bad": "Not quite. \"Ana\" is the value sent in the call, so it is an argument."
+  }
+ },
+ {
+  "id": "q5",
+  "text": "5. What value is stored in X?",
+  "code": "FUNCTION Triple(N : INTEGER) RETURNS INTEGER\n    RETURN N * 3\nENDFUNCTION\n\nX ← Triple(4) - 2",
+  "correct": "B",
+  "options": {
+   "A": "12",
+   "B": "10",
+   "C": "6",
+   "D": "2"
+  },
+  "feedback": {
+   "good": "Correct. Triple(4) returns 12, then 12 − 2 = 10.",
+   "bad": "Not quite. First Triple(4) returns 12. Then the rest of the line runs: 12 − 2 = 10."
+  }
+ },
+ {
+  "id": "q6",
+  "text": "6. Which keyword sends a value back from a function?",
+  "code": "",
+  "correct": "D",
+  "options": {
+   "A": "OUTPUT",
+   "B": "CALL",
+   "C": "RETURNS",
+   "D": "RETURN"
+  },
+  "feedback": {
+   "good": "Correct. RETURN sends the value back. RETURNS in the header only gives its data type.",
+   "bad": "Not quite. RETURN sends the value back. OUTPUT only shows it on screen, and RETURNS gives the data type in the header."
+  }
+ },
+ {
+  "id": "q7",
+  "text": "7. Square is a function. Which line uses it correctly?",
+  "code": "",
+  "correct": "C",
+  "options": {
+   "A": "CALL Square(3)",
+   "B": "Square(3)",
+   "C": "Total ← Square(3) + 1",
+   "D": "OUTPUT \"Square(3)\""
+  },
+  "feedback": {
+   "good": "Correct. The returned value is used and stored.",
+   "bad": "Not quite. A function is used inside a line so its value is stored or used. A uses CALL, B throws the value away, D outputs text."
+  }
+ },
+ {
+  "id": "q8",
+  "text": "8. What is output?",
+  "code": "FUNCTION Area(W : INTEGER, H : INTEGER) RETURNS INTEGER\n    RETURN W * H\nENDFUNCTION\n\nOUTPUT Area(3, 5) + Area(2, 2)",
+  "correct": "C",
+  "options": {
+   "A": "12",
+   "B": "15",
+   "C": "19",
+   "D": "8"
+  },
+  "feedback": {
+   "good": "Correct. 15 + 4 = 19.",
+   "bad": "Not quite. Area(3, 5) returns 15 and Area(2, 2) returns 4, so the output is 19."
+  }
+ },
+ {
+  "id": "q9",
+  "text": "9. This should store 8 in Y. What is wrong?",
+  "code": "1  FUNCTION Cube(N : INTEGER) RETURNS INTEGER\n2      OUTPUT N * N * N\n3  ENDFUNCTION\n4  Y ← Cube(2)",
+  "correct": "B",
+  "options": {
+   "A": "Line 1 needs CALL",
+   "B": "Line 2 should use RETURN, not OUTPUT",
+   "C": "Line 4 should be CALL Cube(2)",
+   "D": "Nothing is wrong"
+  },
+  "feedback": {
+   "good": "Correct. Without RETURN the function gives nothing back, so Y gets no value.",
+   "bad": "Not quite. OUTPUT only shows the value on screen. The function must RETURN it so Y can store it."
+  }
+ },
+ {
+  "id": "q10",
+  "text": "10. A sub-routine works out a student’s average so the program can store it. It should be …",
+  "code": "",
+  "correct": "B",
+  "options": {
+   "A": "a procedure",
+   "B": "a function",
+   "C": "either",
+   "D": "neither"
+  },
+  "feedback": {
+   "good": "Correct. The program needs a value back, so use a function.",
+   "bad": "Not quite. If the program needs a value back to store, it must be a function."
+  }
+ }
+];
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const holder = document.getElementById("questions");
+QUESTIONS.forEach(q => {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `<p class="q">${esc(q.text)}</p>` + (q.code ? `<pre>${esc(q.code)}</pre>` : "") + `<div class="opts">` +
+    Object.entries(q.options).map(([k, v]) =>
+      `<label class="opt"><input type="radio" name="${q.id}" value="${k}"><span><b>${k}</b>&nbsp; <code>${esc(v)}</code></span></label>`).join("") +
+    `</div><p class="fb" id="fb-${q.id}" hidden></p>`;
+  holder.appendChild(card);
+});
+
+const btn = document.getElementById("send");
+const status = document.getElementById("status");
+btn.addEventListener("click", async () => {
+  const name = document.getElementById("name").value.trim();
+  const answers = {};
+  for (const q of QUESTIONS) {
+    const pick = document.querySelector(`input[name="${q.id}"]:checked`);
+    answers[q.id] = pick ? pick.value : "";
+  }
+  if (!name) { status.textContent = "Please type your full name."; return; }
+  const missing = QUESTIONS.filter(q => !answers[q.id]).map(q => q.text.split(".")[0]);
+  if (missing.length) { status.textContent = "Please answer question " + missing.join(", ") + "."; return; }
+
+  btn.disabled = true;
+  status.textContent = "Sending…";
+  const payload = { ticket: TICKET_ID, name, answers, q4: document.getElementById("q4").value.trim() };
+  let sent = true;
+  try {
+    await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+  } catch (e) { sent = false; }
+
+  let score = 0;
+  QUESTIONS.forEach(q => {
+    const ok = answers[q.id] === q.correct;
+    if (ok) score++;
+    const fb = document.getElementById("fb-" + q.id);
+    fb.hidden = false; fb.className = "fb " + (ok ? "good" : "bad");
+    fb.textContent = ok ? q.feedback.good : q.feedback.bad;
+  });
+  document.querySelectorAll("input, textarea").forEach(el => el.disabled = true);
+  const res = document.getElementById("result");
+  res.hidden = false;
+  res.innerHTML = `<p class="score">${score} / ${QUESTIONS.length}</p>` +
+    `<p class="msg">${sent ? "Sent. Read the feedback under each question, then close this page." :
+      "Your answers could not be sent. Tell your teacher and show them this screen."}</p>`;
+  status.textContent = "";
+  btn.hidden = true;
+  res.scrollIntoView({ behavior: "smooth" });
+});
+</script>
+</body>
+</html>
